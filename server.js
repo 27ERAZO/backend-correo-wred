@@ -174,6 +174,8 @@ app.get('/', (_req, res) => {
   res.send('Servidor de correo W-RED TECHNOLOGY funcionando')
 })
 
-app.listen(3001, () => {
-  console.log('Servidor corriendo en http://localhost:3001')
+const PORT = process.env.PORT || 3001
+
+app.listen(PORT, () => {
+  console.log(`Servidor corriendo en puerto ${PORT}`)
 })
