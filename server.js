@@ -98,74 +98,50 @@ app.post('/enviar-correo-pago', async (req, res) => {
   }
 })
 
-app.post('/enviar-correo-factura', async (req, res) => {
+app.post('/enviar-factura', async (req, res) => {
   try {
+    console.log('Entró petición a enviar-factura')
+    console.log('Body recibido:', req.body)
+
     const {
       correoCliente,
       nombreCliente,
       numeroFactura,
-      periodo,
+      total,
       fechaEmision,
       fechaVencimiento,
-      total,
-      saldoPendiente,
-      estado
+      periodo
     } = req.body
 
     if (!correoCliente) {
-      return res.status(400).json({
-        ok: false,
-        mensaje: 'Falta el correo del cliente'
-      })
+      return res.status(400).json({ error: 'Falta el correo del cliente' })
     }
 
-    const html = `
-      <div style="font-family: Arial, sans-serif; background: #0f172a; padding: 30px; color: #ffffff;">
-        <div style="max-width: 650px; margin: auto; background: #020617; border-radius: 18px; overflow: hidden; border: 1px solid rgba(255,255,255,0.08); box-shadow: 0 8px 25px rgba(0,0,0,0.25);">
-          <div style="background: linear-gradient(135deg, #2563eb, #7c3aed); padding: 24px; text-align: center;">
-            <h1 style="margin: 0; font-size: 28px; color: #ffffff;">
-              W-RED TECHNOLOGY
-            </h1>
-            <p style="margin: 8px 0 0 0; color: #e0e7ff; font-size: 15px;">
-              Nueva factura generada
-            </p>
-          </div>
-
-          <div style="padding: 28px;">
-            <p style="margin-top: 0; font-size: 16px; color: #ffffff;">
-              Hola <strong>${nombreCliente || 'Cliente'}</strong>,
-            </p>
-
-            <div style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06); border-radius: 14px; padding: 18px; margin-top: 20px;">
-              <p style="margin: 8px 0; color: #ffffff;"><strong>Factura:</strong> ${numeroFactura || 'N/A'}</p>
-              <p style="margin: 8px 0; color: #ffffff;"><strong>Período:</strong> ${periodo || 'N/A'}</p>
-              <p style="margin: 8px 0; color: #ffffff;"><strong>Fecha de emisión:</strong> ${fechaEmision || 'N/A'}</p>
-              <p style="margin: 8px 0; color: #ffffff;"><strong>Fecha de vencimiento:</strong> ${fechaVencimiento || 'N/A'}</p>
-              <p style="margin: 8px 0; color: #ffffff;"><strong>Total:</strong> $${Number(total || 0).toLocaleString()}</p>
-              <p style="margin: 8px 0; color: #ffffff;"><strong>Saldo pendiente:</strong> $${Number(saldoPendiente || 0).toLocaleString()}</p>
-              <p style="margin: 8px 0; color: #ffffff;"><strong>Estado:</strong> ${estado || 'Pendiente'}</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    `
-
-    await transporter.sendMail({
-      from: `"W-RED TECHNOLOGY" <${process.env.EMAIL_USER}>`,
+    const mailOptions = {
+      from: process.env.EMAIL_USER,
       to: correoCliente,
-      subject: `Factura generada ${numeroFactura || ''}`.trim(),
-      html
-    })
+      subject: `Factura ${numeroFactura}`,
+      html: `
+        <h2>Hola ${nombreCliente || 'cliente'}</h2>
+        <p>Tu factura fue generada correctamente.</p>
+        <p><strong>Número:</strong> ${numeroFactura}</p>
+        <p><strong>Total:</strong> $${total}</p>
+      `
+    }
 
-    return res.json({
+    const info = await transporter.sendMail(mailOptions)
+
+    console.log('Correo enviado:', info.response)
+
+    res.status(200).json({
       ok: true,
-      mensaje: 'Correo de factura enviado correctamente'
+      message: 'Correo enviado correctamente'
     })
   } catch (error) {
-    console.error('Error enviando correo de factura:', error)
-    return res.status(500).json({
+    console.error('Error al enviar factura:', error)
+    res.status(500).json({
       ok: false,
-      mensaje: 'Error enviando correo de factura'
+      error: error.message
     })
   }
 })
